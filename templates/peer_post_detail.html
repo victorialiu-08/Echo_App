@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Echo — Write a Response</title>
+
+  <style>
+    :root{
+      --text:#0f2a44;
+      --muted:#4b6b7f;
+      --shadow: 0 12px 30px rgba(70,130,180,0.18);
+      --phoneBg: rgba(255,255,255,0.78);
+      --btnGrad1:#7fbfff;
+      --btnGrad2:#9bb7ff;
+      --border: rgba(160,210,235,0.9);
+      --choiceTop:#f4fbff;
+      --choiceBottom:#e7f6fd;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg,#eaf6fb 0%,#d6eef9 35%,#c3e7f5 70%,#b6dff0 100%);
+      color: var(--text);
+      display:flex;
+      justify-content:center;
+      padding: 18px;
+    }
+
+    .phone{
+      width:min(420px,100%);
+      height:min(860px,100dvh);
+      background:var(--phoneBg);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      position:relative;
+    }
+
+    .backFloating{
+      position:absolute;
+      top:14px; left:14px;
+      width:44px; height:44px;
+      border-radius:999px;
+      border:1px solid rgba(170,210,235,.95);
+      background:rgba(255,255,255,.75);
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; font-weight:900;
+      color:var(--text);
+      text-decoration:none;
+      z-index: 10;
+    }
+
+    .topPill{
+      position:absolute;
+      top:14px; right:14px;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid rgba(170,210,235,.95);
+      background:rgba(255,255,255,.72);
+      font-size:12px; font-weight:800;
+      color:var(--muted);
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    .content{
+      flex:1;
+      padding:72px 18px 18px;
+      overflow:auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .title{ margin:0; font-size:24px; font-weight:950; }
+    .subtitle{ margin:8px 0 14px; font-size:14px; color:var(--muted); line-height:1.35; }
+
+    .card{
+      border:1px solid rgba(170,210,235,.95);
+      background:rgba(255,255,255,.62);
+      border-radius:20px;
+      padding:12px;
+      margin:10px 0;
+      box-shadow:0 10px 18px rgba(100,160,200,.1);
+    }
+
+    .pillRow{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-bottom:8px;
+    }
+
+    .pill{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(160,210,235,.85);
+      background:rgba(255,255,255,.7);
+      font-size:12px;
+      font-weight:900;
+    }
+
+    .sectionTitle{
+      margin:14px 2px 8px;
+      font-size:14px;
+      font-weight:950;
+      color: var(--muted);
+    }
+
+    .templateGrid{
+      display:grid;
+      gap:10px;
+      grid-template-columns: 1fr;
+      margin-bottom: 10px;
+    }
+
+    button.templateBtn{
+      width:100%;
+      text-align:left;
+      padding:12px;
+      border-radius:18px;
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, var(--choiceTop) 0%, var(--choiceBottom) 100%);
+      color: var(--text);
+      cursor:pointer;
+      font-weight:900;
+      line-height:1.25;
+    }
+    button.templateBtn:active{ transform: scale(.99); }
+    .templateBtn small{ display:block; color: var(--muted); font-weight:700; margin-top:4px; }
+
+    textarea{
+      width:100%;
+      min-height:130px;
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(170,210,235,.95);
+      background:rgba(255,255,255,.75);
+      font-family: inherit;
+      font-size:14px;
+      outline:none;
+      resize: vertical;
+    }
+
+    .row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-top: 8px;
+    }
+
+    .meta{
+      font-size:12px;
+      color: var(--muted);
+      font-weight:800;
+    }
+
+    .meta.bad{
+      color: #b42318;
+    }
+
+    .btnPrimary{
+      width:100%;
+      margin-top:10px;
+      padding:12px 14px;
+      border:none;
+      border-radius:18px;
+      background: linear-gradient(180deg, var(--btnGrad1) 0%, var(--btnGrad2) 100%);
+      color:white;
+      font-weight:950;
+      cursor:pointer;
+      box-shadow:0 10px 18px rgba(90,160,210,.18);
+    }
+
+    .btnPrimary:disabled{
+      opacity: .55;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    .btnSecondary{
+      border:1px solid rgba(170,210,235,.95);
+      background:rgba(255,255,255,.75);
+      color:var(--text);
+      border-radius:14px;
+      padding:8px 12px;
+      font-weight:900;
+      cursor:pointer;
+      white-space:nowrap;
+    }
+
+    .divider{
+      height:1px;
+      background: rgba(170,210,235,.8);
+      margin: 12px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <a class="backFloating" href="{{ url_for('peer_board') }}">‹</a>
+    <div class="topPill">Write a response</div>
+
+    <div class="content">
+      <h1 class="title">Write a response</h1>
+      <p class="subtitle">Be kind. Keep it short (≤ 200 words). No identifying details.</p>
+
+      <!-- The post -->
+      <div class="card">
+        <div class="pillRow">
+          <span class="pill">Mood: {{ checkin.mood }}</span>
+          <span class="pill">{{ checkin.feeling }}</span>
+          <span class="pill">Needs: {{ checkin.need }}</span>
+        </div>
+      </div>
+
+      <!-- Existing responses -->
+      <div class="sectionTitle">Responses so far</div>
+      {% if responses|length == 0 %}
+        <div class="card"><div class="meta">No responses yet.</div></div>
+      {% else %}
+        {% for r in responses %}
+          <div class="card">
+            {{ r.text }}
+            <div class="meta">{{ r.timestamp[:10] }}</div>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <div class="divider"></div>
+
+      <!-- Templates -->
+      <div class="sectionTitle">Quick templates</div>
+      <div class="templateGrid">
+        <button class="templateBtn" type="button"
+          onclick="useTemplate('I’m really sorry you’re going through this. You’re not alone in it. If it helps, try taking one tiny next step (even just a glass of water or a slow breath). I’m rooting for you.')">
+          🌿 Gentle encouragement
+          <small>Warm + supportive, simple next step</small>
+        </button>
+
+        <button class="templateBtn" type="button"
+          onclick="useTemplate('That sounds heavy. If you want, you can share what part is the hardest right now — the thoughts in your head, or what you’re feeling in your body? Either way, I’m here to listen.')">
+          👂 Just be heard
+          <small>Validation + an easy prompt to continue</small>
+        </button>
+
+        <button class="templateBtn" type="button"
+          onclick="useTemplate('A practical idea: pick ONE tiny task that would make the next hour easier (reply to one message / tidy one spot / write one bullet list). Set a 5-minute timer. Stop when it rings. Small counts.')">
+          ✅ Practical tip
+          <small>Small actionable step, not overwhelming</small>
+        </button>
+      </div>
+
+      <!-- Reply form -->
+      <div class="sectionTitle">Your response</div>
+      <form method="POST" action="{{ url_for('respond_to_peer', checkin_id=checkin.id) }}" onsubmit="return canSubmitNow();">
+        <textarea id="replyBox" name="text" required placeholder="Type your message here (max 200 words)"></textarea>
+
+        <div class="row">
+          <div id="wordCount" class="meta">0 / 200 words</div>
+          <button class="btnSecondary" type="button" onclick="clearReply()">Clear</button>
+        </div>
+
+        <button id="submitBtn" class="btnPrimary" type="submit" disabled>Post response</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const MAX_WORDS = 200;
+    const box = document.getElementById("replyBox");
+    const countEl = document.getElementById("wordCount");
+    const submitBtn = document.getElementById("submitBtn");
+
+    function countWords(text){
+      // counts words robustly (ignores multiple spaces/newlines)
+      const words = text.trim().split(/\s+/).filter(Boolean);
+      return text.trim() ? words.length : 0;
+    }
+
+    function updateCounter(){
+      const w = countWords(box.value);
+      countEl.textContent = `${w} / ${MAX_WORDS} words`;
+
+      const ok = (w > 0 && w <= MAX_WORDS);
+      submitBtn.disabled = !ok;
+
+      if (w > MAX_WORDS){
+        countEl.classList.add("bad");
+        countEl.classList.remove("meta");
+      } else {
+        countEl.classList.remove("bad");
+        countEl.classList.add("meta");
+      }
+    }
+
+    function useTemplate(text){
+      box.value = text;
+      box.focus();
+      updateCounter();
+      // scroll to textbox nicely
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function clearReply(){
+      box.value = "";
+      updateCounter();
+      box.focus();
+    }
+
+    function canSubmitNow(){
+      const w = countWords(box.value);
+      if (w === 0){
+        alert("Please type a short response or pick a template.");
+        return false;
+      }
+      if (w > MAX_WORDS){
+        alert("Please shorten your message to 200 words or less.");
+        return false;
+      }
+      return true;
+    }
+
+    box.addEventListener("input", updateCounter);
+    updateCounter();
+  </script>
+</body>
+</html>

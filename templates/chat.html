@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Echo — Chat</title>
+
+  <style>
+    :root{
+      --text:#0f2a44;
+      --muted:#4b6b7f;
+      --border: rgba(160,210,235,0.9);
+      --shadow: 0 12px 30px rgba(70,130,180,0.18);
+      --phoneBg: rgba(255,255,255,0.78);
+
+      --btnGrad1:#7fbfff;
+      --btnGrad2:#9bb7ff;
+
+      --choiceTop:#f4fbff;
+      --choiceBottom:#e7f6fd;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(
+        180deg,
+        #eaf6fb 0%,
+        #d6eef9 35%,
+        #c3e7f5 70%,
+        #b6dff0 100%
+      );
+      color: var(--text);
+      display:flex;
+      justify-content:center;
+      padding: 18px;
+    }
+
+    /* Phone frame */
+    .phone{
+      width: min(420px, 100%);
+      height: min(860px, 100dvh);
+      background: var(--phoneBg);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      position:relative;
+    }
+
+    /* Floating back button */
+    .backFloating{
+      position:absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 50;
+
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(170,210,235,0.95);
+      background: rgba(255,255,255,.75);
+      box-shadow: 0 10px 18px rgba(90, 160, 210, .18);
+      cursor:pointer;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--text);
+      text-decoration:none;
+
+      -webkit-tap-highlight-color: transparent;
+    }
+    .backFloating:active{ transform: scale(.98); }
+
+    /* Top pill */
+    .topPill{
+      position:absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 50;
+
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(170,210,235,0.95);
+      background: rgba(255,255,255,.72);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 10px 18px rgba(90, 160, 210, .12);
+      white-space: nowrap;
+    }
+
+    /* Content area + fixed composer */
+    .content{
+      flex:1;
+      padding: 72px 16px 92px; /* bottom for composer */
+      overflow:auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .title{
+      margin: 0 2px 6px;
+      font-size: 24px;
+      font-weight: 950;
+      letter-spacing: .2px;
+    }
+
+    .subtitle{
+      margin: 0 2px 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    /* Chat bubbles */
+    .msgRow{
+      display:flex;
+      margin: 10px 0;
+    }
+    .msgRow.me{ justify-content:flex-end; }
+    .msgRow.bot{ justify-content:flex-start; }
+
+    .bubble{
+      max-width: 82%;
+      padding: 12px 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(170,210,235,.95);
+      box-shadow: 0 10px 18px rgba(100,160,200,.08);
+      line-height: 1.35;
+      font-size: 14px;
+      font-weight: 750;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .bubble.me{
+      background: linear-gradient(180deg, var(--choiceTop) 0%, var(--choiceBottom) 100%);
+      border-top-right-radius: 10px;
+    }
+
+    .bubble.bot{
+      background: rgba(255,255,255,.70);
+      border-top-left-radius: 10px;
+    }
+
+    /* Composer (fixed) */
+    .composer{
+      position:absolute;
+      left:0; right:0; bottom:0;
+      padding: 12px 12px 14px;
+      background: linear-gradient(
+        180deg,
+        rgba(240, 250, 255, 0.0),
+        rgba(240, 250, 255, 0.80) 30%,
+        rgba(220, 240, 250, 0.98)
+      );
+      border-top: 1px solid rgba(170,210,235,0.95);
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      backdrop-filter: blur(8px);
+      z-index: 40;
+    }
+
+    .input{
+      flex:1;
+      padding: 12px 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(170,210,235,0.95);
+      background: rgba(255,255,255,.78);
+      font-size: 14px;
+      font-weight: 750;
+      outline: none;
+    }
+
+    .sendBtn{
+      padding: 12px 14px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(180deg, var(--btnGrad1) 0%, var(--btnGrad2) 100%);
+      color: white;
+      font-weight: 950;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(90, 160, 210, .18);
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+    }
+    .sendBtn:active{ transform: scale(.99); }
+
+    .sendBtn:disabled{
+      opacity: .55;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    /* Small helper chips */
+    .chips{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin: 0 2px 12px;
+    }
+    .chip{
+      border: 1px solid rgba(170,210,235,.95);
+      background: rgba(255,255,255,.70);
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--text);
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chip:active{ transform: scale(.99); }
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <a class="backFloating" href="/">‹</a>
+    <div class="topPill">Chat with Echo</div>
+
+    <div class="content" id="log">
+      <h1 class="title">Talk it through</h1>
+      <p class="subtitle">One message at a time. I’m here with you.</p>
+
+      <div class="chips">
+        <button class="chip" type="button" onclick="quickFill('I just want to vent, please listen.')">I just want to vent, please listen</button>
+        <button class="chip" type="button" onclick="quickFill('Can you help me decipher what I’m feeling and what to do about it?')">Decipher my feelings</button>
+        <button class="chip" type="button" onclick="quickFill('What’s one tiny next step I could take to better approach my feelings?')">What should I do next</button>
+      </div>
+
+      {% for m in messages %}
+        {% if m.role == "user" %}
+          <div class="msgRow me">
+            <div class="bubble me">{{ m.content }}</div>
+          </div>
+        {% else %}
+          <div class="msgRow bot">
+            <div class="bubble bot">{{ m.content | safe }}</div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <form class="composer" id="chatForm">
+      <input class="input" id="message" placeholder="Type here…" autocomplete="off" />
+      <button class="sendBtn" type="submit" id="sendBtn">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const log = document.getElementById("log");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("message");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function addBubble(role, text) {
+      const row = document.createElement("div");
+      row.className = "msgRow " + (role === "user" ? "me" : "bot");
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + (role === "user" ? "me" : "bot");
+
+      // Safe plain-text rendering
+      bubble.innerHTML = escapeHtml(text);
+
+      row.appendChild(bubble);
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+
+      return row;
+    }
+
+    function quickFill(text){
+      input.value = text;
+      input.focus();
+      toggleSend();
+    }
+
+    function toggleSend(){
+      sendBtn.disabled = !input.value.trim();
+    }
+
+    // Scroll to bottom on load
+    log.scrollTop = log.scrollHeight;
+
+    input.addEventListener("input", toggleSend);
+    toggleSend();
+
+    // Robust request helper: retries + friendly fallback (no "Network error")
+    async function postMessageWithRetry(message, maxRetries = 2) {
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 12000); // 12s timeout
+
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message }),
+            signal: controller.signal
+          });
+
+          clearTimeout(timeout);
+
+          let data = null;
+          try {
+            data = await res.json();
+          } catch (e) {
+            data = null;
+          }
+
+          const reply = data && typeof data.reply === "string" ? data.reply.trim() : "";
+          if (reply) return reply;
+
+          throw new Error("Bad response shape");
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+            continue;
+          }
+          return "I’m still here 💛 Something glitchy happened on my side. Can you press send again?";
+        }
+      }
+    }
+
+    // Prevent double submits while awaiting a reply
+    let isSending = false;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isSending) return;
+
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      isSending = true;
+      sendBtn.disabled = true;
+
+      addBubble("user", msg);
+      input.value = "";
+      toggleSend();
+
+      // typing bubble
+      const typingRow = document.createElement("div");
+      typingRow.className = "msgRow bot";
+      const typingBubble = document.createElement("div");
+      typingBubble.className = "bubble bot";
+      typingBubble.textContent = "…";
+      typingRow.appendChild(typingBubble);
+      log.appendChild(typingRow);
+      log.scrollTop = log.scrollHeight;
+
+      const reply = await postMessageWithRetry(msg, 2);
+
+      typingRow.remove();
+      addBubble("assistant", reply);
+
+      isSending = false;
+      toggleSend();
+    });
+  </script>
+</body>
+</html>

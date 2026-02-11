@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Echo — 1-Min Check-In</title>
+
+  <style>
+    :root{
+      --text:#0f2a44;
+      --muted:#4b6b7f;
+      --border: rgba(160,210,235,0.9);
+      --shadow: 0 12px 30px rgba(70,130,180,0.18);
+
+      --phoneBg: rgba(255,255,255,0.78);
+
+      --btnGrad1: #7fbfff;
+      --btnGrad2: #9bb7ff;
+
+      --choiceTop:#f4fbff;
+      --choiceBottom:#e7f6fd;
+
+      --choiceSelTop:#cdeeff;
+      --choiceSelBottom:#b6e3f7;
+      --choiceSelBorder:#7ec8e3;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(
+        180deg,
+        #eaf6fb 0%,
+        #d6eef9 35%,
+        #c3e7f5 70%,
+        #b6dff0 100%
+      );
+      color: var(--text);
+      display:flex;
+      justify-content:center;
+      padding: 18px;
+    }
+
+    /* Phone frame */
+    .phone{
+      width: min(420px, 100%);
+      height: min(860px, 100dvh);
+      background: var(--phoneBg);
+      border: 1px solid rgba(180, 220, 240, 0.85);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      position:relative;
+    }
+
+    /* Floating back button */
+    .backFloating{
+      position:absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 50;
+
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(170,210,235,0.95);
+      background: rgba(255,255,255,.75);
+      box-shadow: 0 10px 18px rgba(90, 160, 210, .18);
+      cursor:pointer;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .backFloating:active{ transform: scale(.98); }
+
+    /* Step pill top-right */
+    .stepPill{
+      position:absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 50;
+
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(170,210,235,0.95);
+      background: rgba(255,255,255,.72);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 10px 18px rgba(90, 160, 210, .12);
+    }
+
+    /* Content area now flexes, and steps scroll inside it */
+    .content{
+      flex: 1;
+      padding: 68px 18px 10px; /* bottom is small because bar is sticky */
+      overflow:hidden;         /* keep scrolling inside .step */
+    }
+
+    .step{
+      display:none;
+      height:100%;
+      overflow:auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 12px; /* small breathing room */
+    }
+    .step.active{ display:block; }
+
+    .panel{
+      min-height: 100%;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      gap:12px;
+      padding: 6px 2px;
+    }
+
+    .question{
+      font-size: clamp(22px, 4.6vw, 28px);
+      line-height: 1.08;
+      letter-spacing: .2px;
+      margin: 0;
+      max-width: 330px;
+      font-weight: 900;
+    }
+
+    .sub{
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(13px, 2.8vw, 15px);
+      line-height: 1.35;
+      max-width: 330px;
+    }
+
+    .bubble{
+      width: clamp(112px, 22vw, 140px);
+      height: clamp(112px, 22vw, 140px);
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.90), rgba(255,255,255,.40));
+      border: 1px solid rgba(160,210,235,.7);
+      box-shadow: 0 18px 28px rgba(90,160,210,.16);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: clamp(42px, 8.5vw, 52px);
+      user-select:none;
+      margin: 4px 0 2px;
+    }
+
+    .grid{
+      width:100%;
+      display:grid;
+      gap:12px;
+      margin-top: 6px;
+      max-width: 360px;
+    }
+    .grid.five{ grid-template-columns: repeat(5, minmax(0,1fr)); }
+    .grid.two{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid.one{ grid-template-columns: 1fr; }
+
+    button.choice{
+      width:100%;
+      padding: 15px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--choiceTop) 0%, var(--choiceBottom) 100%);
+      color: var(--text);
+      cursor:pointer;
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform .08s ease, background .15s ease, box-shadow .15s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button.choice:active{ transform: scale(.98); }
+    button.choice.selected{
+      background: linear-gradient(180deg, var(--choiceSelTop) 0%, var(--choiceSelBottom) 100%);
+      border-color: var(--choiceSelBorder);
+      box-shadow: 0 10px 20px rgba(100,160,200,.20);
+    }
+
+    .moodBtn{
+      padding: 14px 0;
+      border-radius: 20px;
+      font-size: 14px;
+    }
+    .moodBtn span{
+      display:block;
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+
+    .hint{
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+      padding-bottom: 8px;
+    }
+
+    .supportBox{
+      width:100%;
+      max-width: 360px;
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(170, 210, 235, 0.95);
+      background: rgba(255,255,255,.65);
+      text-align:left;
+      box-shadow: 0 10px 18px rgba(100,160,200,.10);
+    }
+    .supportTitle{
+      font-weight: 900;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .radioRow{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      margin: 12px 0;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .radioRow small{
+      color: var(--muted);
+      display:block;
+      margin-top:3px;
+      line-height:1.25;
+      font-size: 12px;
+    }
+
+    /* ✅ Bottom bar is STICKY now (so it never disappears) */
+    .bottomBar{
+      position: sticky;
+      bottom: 0;
+      padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(
+        180deg,
+        rgba(240, 250, 255, 0.0),
+        rgba(240, 250, 255, 0.80) 30%,
+        rgba(220, 240, 250, 0.98)
+      );
+      border-top: 1px solid rgba(170, 210, 235, 0.95);
+      display:flex;
+      justify-content:flex-end;
+      align-items:center;
+      backdrop-filter: blur(8px);
+      z-index: 40;
+    }
+
+    .btn{
+      padding: 13px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(170,210,235,0.95);
+      background: rgba(255,255,255,.78);
+      color: var(--text);
+      cursor:pointer;
+      font-weight: 900;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: scale(.99); }
+
+    .btn.primary{
+      width: 100%;
+      border: none;
+      background: linear-gradient(180deg, var(--btnGrad1) 0%, var(--btnGrad2) 100%);
+      color: white;
+      font-weight: 950;
+      box-shadow: 0 10px 18px rgba(90, 160, 210, .18);
+    }
+
+    input[type="hidden"]{ display:none; }
+
+    /* Make Step 3 tighter so it's less tall */
+    #step3 .panel{ gap: 10px; }
+    #step3 .bubble{
+      width: 110px;
+      height: 110px;
+      font-size: 44px;
+      margin: 2px 0;
+    }
+    #step3 .grid{ gap: 10px; margin-top: 4px; }
+    #step3 button.choice{
+      padding: 12px 14px;
+      font-size: 15px;
+      border-radius: 18px;
+    }
+    #step3 .supportBox{
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 18px;
+    }
+    #step3 .supportTitle{ font-size: 15px; margin-bottom: 6px; }
+    #step3 .radioRow{ margin: 8px 0; font-size: 13px; }
+    #step3 .radioRow small{ font-size: 12px; }
+
+    @media (max-height: 720px){
+      .panel{ justify-content:flex-start; padding-top: 8px; }
+      .supportBox{ margin-top: 8px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <button class="backFloating" type="button" onclick="prev()">‹</button>
+    <div class="stepPill" id="progressPill">Step 1 of 3</div>
+
+    <form id="checkinForm" method="POST" action="/submit_checkin" style="display:flex; flex-direction:column; height:100%;">
+      <div class="content">
+        <input type="hidden" name="mood" id="mood" />
+        <input type="hidden" name="feeling" id="feeling" />
+        <input type="hidden" name="need" id="need" />
+        <input type="hidden" name="support_type" id="support_type" value="ai" />
+
+        <!-- Step 1 -->
+        <div class="step active" id="step1">
+          <div class="panel">
+            <h2 class="question">How is your mood right now?</h2>
+            <p class="sub">Don't overthinking, just pick an option.</p>
+
+            <div class="bubble" id="bubble1"></div>
+
+            <div class="grid five">
+              <button class="choice moodBtn" type="button" onclick="setMood('1', this)"><span>😞</span>1</button>
+              <button class="choice moodBtn" type="button" onclick="setMood('2', this)"><span>😕</span>2</button>
+              <button class="choice moodBtn" type="button" onclick="setMood('3', this)"><span>😐</span>3</button>
+              <button class="choice moodBtn" type="button" onclick="setMood('4', this)"><span>🙂</span>4</button>
+              <button class="choice moodBtn" type="button" onclick="setMood('5', this)"><span>😄</span>5</button>
+            </div>
+
+            <div class="hint">You can always change it later.</div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step" id="step2">
+          <div class="panel">
+            <h2 class="question">What best describes your mood today?</h2>
+            <p class="sub">Pick the closest option.</p>
+
+            <div class="bubble" id="bubble2"></div>
+
+            <div class="grid two">
+              <button class="choice" type="button" onclick="setFeeling('stress', this)">Stress</button>
+              <button class="choice" type="button" onclick="setFeeling('lonely', this)">Lonely</button>
+              <button class="choice" type="button" onclick="setFeeling('anxious', this)">Anxious</button>
+              <button class="choice" type="button" onclick="setFeeling('tired', this)">Tired</button>
+              <button class="choice" type="button" onclick="setFeeling('overwhelmed', this)">Overwhelmed</button>
+              <button class="choice" type="button" onclick="setFeeling('happy', this)">Happy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step" id="step3">
+          <div class="panel">
+            <h2 class="question">What would help right now?</h2>
+            <p class="sub">Choose one. We’ll keep it simple.</p>
+
+            <div class="bubble" id="bubble3"></div>
+
+            <div class="grid one" id="needChoices">
+              <button class="choice" type="button" onclick="setNeed('encouragement', this)">Encouragement</button>
+              <button class="choice" type="button" onclick="setNeed('practical', this)">Practical tip</button>
+              <button class="choice" type="button" onclick="setNeed('heard', this)">Just be heard</button>
+            </div>
+
+            <div class="supportBox">
+              <div class="supportTitle">Choose support</div>
+
+              <label class="radioRow">
+                <input type="radio" name="support_choice" checked onclick="setSupportType('ai')">
+                <div>
+                  <div><b>AI check-in</b></div>
+                  <small>Get a supportive message + micro-action, then chat.</small>
+                </div>
+              </label>
+
+              <label class="radioRow">
+                <input type="radio" name="support_choice" onclick="setSupportType('peer')">
+                <div>
+                  <div><b>Anonymous peer board</b></div>
+                  <small>Post anonymously, see others, and optionally chat after.</small>
+                </div>
+              </label>
+            </div>
+
+            <div class="hint">Tip: If you can’t see everything, scroll — the button stays fixed.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom nav -->
+      <div class="bottomBar">
+        <button class="btn primary" type="button" id="nextBtn" onclick="next()">Next</button>
+        <button class="btn primary" style="display:none;" type="submit" id="submitBtn">Submit check-in</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    let currentStep = 1;
+
+    const moodEmoji = { "1":"😞", "2":"😕", "3":"😐", "4":"🙂", "5":"😄" };
+
+    const feelingEmoji = {
+      "stress": "🧠",
+      "lonely": "🌙",
+      "anxious": "🫀",
+      "tired": "😴",
+      "overwhelmed": "🌪️",
+      "happy": "✨"
+    };
+
+    const needEmoji = {
+      "encouragement": "💛",
+      "practical": "🛠️",
+      "heard": "👂"
+    };
+
+    function showStep(n) {
+      currentStep = n;
+
+      document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
+      document.getElementById("step" + n).classList.add("active");
+
+      document.getElementById("progressPill").textContent = `Step ${n} of 3`;
+
+      const showBack = (n !== 1);
+      document.querySelector(".backFloating").style.visibility = showBack ? "visible" : "hidden";
+
+      document.getElementById("nextBtn").style.display = (n === 3) ? "none" : "inline-block";
+      document.getElementById("submitBtn").style.display = (n === 3) ? "inline-block" : "none";
+
+      document.getElementById("step" + n).scrollTop = 0;
+    }
+
+    function next() {
+      if (currentStep === 1 && !document.getElementById("mood").value) {
+        alert("Please pick a mood first.");
+        return;
+      }
+      if (currentStep === 2 && !document.getElementById("feeling").value) {
+        alert("Please pick a feeling tag.");
+        return;
+      }
+      showStep(currentStep + 1);
+    }
+
+    function prev() {
+      if (currentStep <= 1) return;
+      showStep(currentStep - 1);
+    }
+
+    function setMood(val, btn) {
+      document.getElementById("mood").value = val;
+      document.querySelectorAll("#step1 .choice").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      document.getElementById("bubble1").textContent = moodEmoji[val] || "🙂";
+    }
+
+    function setFeeling(val, btn) {
+      document.getElementById("feeling").value = val;
+      document.querySelectorAll("#step2 .choice").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      document.getElementById("bubble2").textContent = feelingEmoji[val] || "🌊";
+    }
+
+    function setNeed(val, btn) {
+      document.getElementById("need").value = val;
+      document.querySelectorAll("#needChoices .choice").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      document.getElementById("bubble3").textContent = needEmoji[val] || "💬";
+    }
+
+    function setSupportType(val) {
+      document.getElementById("support_type").value = val;
+    }
+
+    showStep(1);
+  </script>
+</body>
+</html>
